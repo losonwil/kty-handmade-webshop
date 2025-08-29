@@ -1,0 +1,47 @@
+name: Prisma Migrate Deploy
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "apps/web/prisma/schema.prisma"
+      - "apps/web/prisma/migrations/**"
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: prisma-migrate
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "yarn"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install deps
+        run: yarn install --immutable
+
+      - name: Show Prisma version
+        run: yarn workspace @kty/web prisma version
+
+      - name: Migrate deploy
+        run: yarn workspace @kty/web prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL:  ${{ secrets.DIRECT_URL }}
+
+      - name: Migration status
+        run: yarn workspace @kty/web prisma migrate status
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL:  ${{ secrets.DIRECT_URL }}
